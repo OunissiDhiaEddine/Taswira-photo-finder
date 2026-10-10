@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build dist/Taswira.app and dist/Taswira.dmg (Apple silicon).
-#   pip install -r requirements.txt pyinstaller pywebview
+#   pip install -r requirements-dev.txt
 #   packaging/build_macos.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

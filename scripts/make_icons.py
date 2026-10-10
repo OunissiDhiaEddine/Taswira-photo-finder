@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""Regenerate the PWA icons in static/ (a magnifier over a sun and hills)."""
+"""Regenerate the app icons in web/ (a magnifier over a sun and hills)."""
 
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-STATIC = Path(__file__).resolve().parent.parent / "static"
+STATIC = Path(__file__).resolve().parent.parent / "web"
 TEAL, SAND, WHITE = "#0f766e", "#fbbf24", "#ffffff"
 
 

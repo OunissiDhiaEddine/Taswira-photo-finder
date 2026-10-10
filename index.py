@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+from pathlib import Path
 
 from taswira.config import BATCH_SIZE, DEMO_DIR, INDEX_DIR
 from taswira.log import get_logger
@@ -40,6 +41,7 @@ def main(argv=None) -> int:
 
     from taswira.embedder import Embedder
     from taswira.indexer import sync_folder
+    from taswira.library import Library
     from taswira.sources import photos_library_folder
     from taswira.store import VectorStore
 
@@ -60,6 +62,7 @@ def main(argv=None) -> int:
                 print(file=sys.stderr)
 
         stats = sync_folder(folder, store, embedder, args.batch_size, progress)
+        Library(store.dir).add(str(Path(folder).expanduser().resolve()))
     except (OSError, ValueError) as exc:
         log.error("%s", exc)
         return 1

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taswira</title>
+<meta name="description" content="Find your photos by describing them, in English, French, Arabic or Darija.">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e0f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="#" aria-label="Taswira home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="9.5"/><path d="m21 21 7 7"/><path class="hill" d="M8.5 17.5 12.5 12l3 4 1.6-2 2.4 3.5z"/><circle class="sun" cx="17.6" cy="10.4" r="1.6"/></svg>
+    <span>Taswira</span>
+  </a>
+
+  <form class="search" id="search" role="search" autocomplete="off">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input id="q" type="search" dir="auto" enterkeyhint="search" spellcheck="false"
+           placeholder="Describe a photo…" aria-label="Describe a photo">
+    <button type="button" class="icon-btn" id="clear" aria-label="Clear" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <span class="search-sep" aria-hidden="true"></span>
+    <label class="icon-btn" title="Find photos similar to an image">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17"/></svg>
+      <input id="file" type="file" accept="image/*,.heic,.heif" hidden>
+      <span class="sr">Search with an image</span>
+    </label>
+  </form>
+
+  <button class="lib-btn" id="open-library" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h3.5l2 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+    <span id="lib-count">Library</span>
+  </button>
+</header>
+
+<main id="main">
+  <section id="welcome" class="welcome" hidden>
+    <div class="welcome-card">
+      <svg class="welcome-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="9.5"/><path d="m21 21 7 7"/><path class="hill" d="M8.5 17.5 12.5 12l3 4 1.6-2 2.4 3.5z"/><circle class="sun" cx="17.6" cy="10.4" r="1.6"/></svg>
+      <h1>Find any photo by describing it</h1>
+      <p>Add your photos once. Then search them in English, French, Arabic or Darija. Everything stays on this computer.</p>
+      <div class="welcome-actions" id="welcome-actions"></div>
+      <div class="progress" id="welcome-progress" hidden></div>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <div class="hero">
+      <h1>What are you looking for?</h1>
+      <p class="hero-sub"><span>Describe it your way</span><span lang="fr">Décrivez-la à votre façon</span><span lang="ar" dir="rtl">قولها كيما تحب</span></p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <h2 class="section-title">Recently added</h2>
+    <div class="grid" id="browse"></div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="results-head" id="results-head"></div>
+    <div class="grid" id="best"></div>
+    <div class="more-row" id="more-row" hidden>
+      <button class="ghost" id="show-more" type="button"></button>
+    </div>
+    <div class="grid dim" id="more" hidden></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Library" hidden>
+  <div class="drawer-head">
+    <h2>Library</h2>
+    <button class="icon-btn" id="close-library" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="stat"><strong id="stat-count">0</strong><span>photos searchable</span></div>
+  <div class="progress" id="drawer-progress" hidden></div>
+  <div class="actions" id="drawer-actions"></div>
+  <form class="path-form" id="path-form">
+    <input id="path" type="text" dir="ltr" spellcheck="false" placeholder="…or paste a folder path" aria-label="Folder path">
+    <button class="ghost" type="submit">Add</button>
+  </form>
+  <h3>Folders</h3>
+  <ul class="folders" id="folders"></ul>
+  <p class="fine" id="fine"></p>
+</aside>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="icon-btn lb-close" id="lb-close" type="button" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <button class="icon-btn lb-nav lb-prev" id="lb-prev" type="button" aria-label="Previous">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <button class="icon-btn lb-nav lb-next" id="lb-next" type="button" aria-label="Next">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  </button>
+  <figure>
+    <img id="lb-img" alt="">
+    <figcaption>
+      <div class="lb-text">
+        <strong id="lb-name"></strong>
+        <span id="lb-path" dir="ltr"></span>
+      </div>
+      <span class="score" id="lb-score"></span>
+      <button class="ghost" id="lb-similar" type="button">Find similar</button>
+      <button class="ghost" id="lb-reveal" type="button">Show in Finder</button>
+    </figcaption>
+  </figure>
+</div>
+
+<div class="drop" id="drop" hidden><div>Drop a photo to find similar ones</div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

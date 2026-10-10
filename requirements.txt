@@ -1,6 +1,8 @@
-sentence-transformers>=5.0
 torch>=2.6
+transformers>=4.49
 faiss-cpu>=1.11
-streamlit>=1.50
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
 pillow>=11.0
 pillow-heif>=1.0

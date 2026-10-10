@@ -1,4 +1,4 @@
-"""Taswira as a desktop app: runs the Streamlit server and shows it in a native window.
+"""Taswira as a desktop app: runs the local server and shows it in a native window.
 
 python desktop.py
 """
@@ -15,14 +15,13 @@ import urllib.request
 from pathlib import Path
 
 FROZEN = getattr(sys, "frozen", False)
-RESOURCES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 SERVE_FLAG = "--serve"
 
 SPLASH = """
 <html><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;
-justify-content:center;background:#0f766e;color:#fff;font-family:-apple-system,sans-serif">
-<h1 style="margin:0;font-size:44px">Taswira</h1>
-<p style="opacity:.85">Starting the photo finder…</p></body></html>
+justify-content:center;background:#0c0e0f;color:#eef1f1;font-family:'New York',ui-serif,Georgia,serif">
+<h1 style="margin:0;font-size:44px;font-weight:600;letter-spacing:-.02em">Taswira</h1>
+<p style="color:#98a2a6;font-family:-apple-system,sans-serif">Starting…</p></body></html>
 """
 
 
@@ -33,23 +32,12 @@ def data_home() -> Path:
 
 
 def serve(port: int) -> None:
-    """Run the Streamlit server in this process (blocks)."""
-    from streamlit.web import bootstrap
+    """Run the local web server in this process (blocks)."""
+    import uvicorn
 
-    flags = {
-        "global.developmentMode": False,
-        "server.headless": True,
-        "server.address": "127.0.0.1",
-        "server.port": port,
-        "server.enableStaticServing": True,
-        "server.fileWatcherType": "none",
-        "server.maxUploadSize": 50,
-        "browser.gatherUsageStats": False,
-        "client.toolbarMode": "minimal",
-        "theme.primaryColor": "#0f766e",
-    }
-    bootstrap.load_config_options(flags)
-    bootstrap.run(str(RESOURCES / "app.py"), False, [], flags)
+    from taswira.server import create_app
+
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
 
 
 def free_port() -> int:
@@ -62,7 +50,7 @@ def wait_until_up(url: str, server: subprocess.Popen, timeout: float = 180) -> b
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline and server.poll() is None:
         try:
-            with urllib.request.urlopen(f"{url}/_stcore/health", timeout=2) as response:
+            with urllib.request.urlopen(f"{url}/api/status", timeout=2) as response:
                 if response.status == 200:
                     return True
         except OSError:
@@ -85,9 +73,11 @@ def main() -> None:
     port = free_port()
     url = f"http://127.0.0.1:{port}"
     command = [sys.executable] if FROZEN else [sys.executable, str(Path(__file__).resolve())]
-    server = subprocess.Popen([*command, SERVE_FLAG, str(port)], cwd=str(RESOURCES))
+    server = subprocess.Popen([*command, SERVE_FLAG, str(port)])
 
-    window = webview.create_window("Taswira", html=SPLASH, width=1280, height=860, min_size=(720, 520))
+    window = webview.create_window(
+        "Taswira", html=SPLASH, width=1320, height=880, min_size=(420, 520), background_color="#0c0e0f"
+    )
 
     def boot() -> None:
         if wait_until_up(url, server):

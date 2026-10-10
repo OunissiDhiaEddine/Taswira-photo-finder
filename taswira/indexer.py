@@ -58,7 +58,8 @@ def sync_folder(
     for pos, entry in enumerate(store.entries):
         if not entry.path.startswith(root):
             continue
-        if on_disk.get(entry.path) == entry:
+        current = on_disk.get(entry.path)
+        if current is not None and current.same_file(entry):
             indexed.add(entry.path)
         else:  # deleted, or modified since it was embedded
             stale.add(pos)
@@ -72,7 +73,11 @@ def sync_folder(
         for batch_no, i in enumerate(range(0, len(todo), batch_size), 1):
             batch = todo[i : i + batch_size]
             images = list(pool.map(load_image, (e.path for e in batch)))
-            good = [(e, img) for e, img in zip(batch, images, strict=True) if img is not None]
+            good = [
+                (Entry(e.path, e.mtime, e.size, round(img.width / img.height, 4)), img)
+                for e, img in zip(batch, images, strict=True)
+                if img is not None
+            ]
             for entry, img in zip(batch, images, strict=True):
                 if img is None:
                     log.warning("Unreadable image skipped: %s", entry.path)

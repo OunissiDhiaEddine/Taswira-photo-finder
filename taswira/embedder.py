@@ -1,21 +1,21 @@
-"""CLIP encoders: images and multilingual text share one 512-d space."""
+"""SigLIP 2 encoder: images and multilingual text share one vector space."""
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Sequence
 
 import numpy as np
+import torch
 from PIL import Image
 
-from .config import BATCH_SIZE, IMAGE_MODEL, TEXT_MODEL
+from .config import BATCH_SIZE, MODEL, TEXT_MAX_LENGTH
 from .log import get_logger
 
 log = get_logger(__name__)
 
 
 def pick_device() -> str:
-    import torch
-
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
@@ -24,44 +24,60 @@ def pick_device() -> str:
 
 
 class Embedder:
-    """Loads each model on first use, so indexing never loads the text tower."""
+    """Loads the model on first use; safe to share between threads."""
 
-    def __init__(self, device: str | None = None):
+    def __init__(self, device: str | None = None, model_name: str = MODEL):
         self.device = device or pick_device()
-        self._image_model = None
-        self._text_model = None
-
-    def _load(self, name: str):
-        from sentence_transformers import SentenceTransformer
-
-        log.info("Loading %s on %s", name, self.device)
-        return SentenceTransformer(name, device=self.device)
+        self.model_name = model_name
+        self._model = None
+        self._processor = None
+        self._lock = threading.Lock()
 
     @property
-    def image_model(self):
-        if self._image_model is None:
-            self._image_model = self._load(IMAGE_MODEL)
-        return self._image_model
+    def ready(self) -> bool:
+        return self._model is not None
 
-    @property
-    def text_model(self):
-        if self._text_model is None:
-            self._text_model = self._load(TEXT_MODEL)
-        return self._text_model
+    def load(self) -> None:
+        with self._lock:
+            if self._model is not None:
+                return
+            from transformers import AutoModel, AutoProcessor
+
+            log.info("Loading %s on %s", self.model_name, self.device)
+            self._processor = AutoProcessor.from_pretrained(self.model_name)
+            self._model = AutoModel.from_pretrained(self.model_name).to(self.device).eval()
 
     def embed_images(self, images: Sequence[Image.Image], batch_size: int = BATCH_SIZE) -> np.ndarray:
-        return self._encode(self.image_model, list(images), batch_size)
+        self.load()
+        return self._run(
+            list(images),
+            batch_size,
+            lambda batch: self._model.get_image_features(
+                **self._processor(images=batch, return_tensors="pt").to(self.device)
+            ),
+        )
 
     def embed_texts(self, texts: Sequence[str], batch_size: int = BATCH_SIZE) -> np.ndarray:
-        return self._encode(self.text_model, list(texts), batch_size)
-
-    @staticmethod
-    def _encode(model, items, batch_size: int) -> np.ndarray:
-        vectors = model.encode(
-            items,
-            batch_size=batch_size,
-            convert_to_numpy=True,
-            normalize_embeddings=True,
-            show_progress_bar=False,
+        self.load()
+        return self._run(
+            list(texts),
+            batch_size,
+            lambda batch: self._model.get_text_features(
+                **self._processor(
+                    text=batch,
+                    padding="max_length",
+                    max_length=TEXT_MAX_LENGTH,
+                    truncation=True,
+                    return_tensors="pt",
+                ).to(self.device)
+            ),
         )
-        return np.ascontiguousarray(vectors, dtype=np.float32)
+
+    def _run(self, items: list, batch_size: int, encode) -> np.ndarray:
+        chunks = []
+        with self._lock, torch.inference_mode():
+            for i in range(0, len(items), batch_size):
+                out = encode(items[i : i + batch_size])
+                out = getattr(out, "pooler_output", out)
+                chunks.append(torch.nn.functional.normalize(out.float(), dim=-1).cpu().numpy())
+        return np.ascontiguousarray(np.concatenate(chunks), dtype=np.float32)

@@ -1,7 +1,7 @@
 [project]
 name = "taswira"
-version = "0.1.0"
-description = "Multilingual semantic photo search (EN / FR / AR / Darija) with CLIP and FAISS"
+version = "0.2.0"
+description = "Multilingual semantic photo search (EN / FR / AR / Darija) with SigLIP 2 and FAISS"
 requires-python = ">=3.10"
 
 [tool.ruff]
